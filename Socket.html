@@ -105,6 +105,9 @@
 </head>
 
 <body>
+    <nav>
+        JAI-SHREE-RAM
+    </nav>
     <div class="container">
         <h2>WebSocket Chat & Scheduled Messages</h2>
         <button id="connect-btn" onclick="connect()">Connect</button>
@@ -123,7 +126,7 @@
         let username = "";
 
         function connect() {
-            const socket = new SockJS("http://localhost:8080/ws");
+            const socket = new SockJS("http://localhost:8069/ws");
             stompClient = Stomp.over(socket);
 
             stompClient.connect({}, function () {
@@ -132,7 +135,7 @@
                 // Subscribe to messages topic
                 stompClient.subscribe("/topic/message", function (data) {
                     const msg = JSON.parse(data.body);
-                    console.log(msg );
+                    console.log(msg);
                     addMessage(msg.name, msg.message, msg.timeStamp, "chat");
                 });
 
@@ -140,6 +143,44 @@
                 stompClient.subscribe("/topic/ping", function (message) {
                     console.log("Ping response:", message.body);
                 });
+
+                stompClient.subscribe("/topic/rideRequest", function (data) {
+                    const ride = JSON.parse(data.body);
+
+                    console.log("======================================");
+                    console.log("🚗  NEW RIDE REQUEST RECEIVED!");
+                    console.log("--------------------------------------");
+                    console.log(`🧍 Passenger ID : ${ride.passengerId}`);
+                    // console.log(`📍 Start        : (${ride.startLocation.latitude}, ${ride.startLocation.longitude})`);
+                    // console.log(`🏁 Destination  : (${ride.endLocation.latitude}, ${ride.endLocation.longitude})`);
+
+                    if (ride.driverID && ride.driverID.length > 0) {
+                        console.log(`🚙 Assigned Drivers: ${ride.driverID.join(", ")}`);
+                    } else {
+                        console.log("🚙 No specific driver assigned yet");
+                    }
+
+                    console.log("======================================\n");
+
+                    const decision = prompt("Do you want to accept this ride? (yes/no)");
+
+                    if (decision && decision.toLowerCase() === "yes") {
+                        console.log("✅ Ride accepted! Sending confirmation to server...");
+
+                        stompClient.send("/app/rideResponse",
+                            {},
+                            JSON.stringify({
+                                driverId: ride.driverId,  // replace with actual driver ID
+                                rideId: ride.id
+                            })
+                        );
+                    } else {
+                        console.log("❌ Ride declined.");
+                    }
+                });
+
+
+
             });
         }
 
